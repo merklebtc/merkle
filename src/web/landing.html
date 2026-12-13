@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Merkle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="icon" href="/favicon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300..800;1,300..500&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#F3EFE7;--ink:#17171B;--mute:#6F6A62;--line:#DDD6CA;--card:#FBF9F5;--btc:#E2661F}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+body{font-family:Inter,system-ui,sans-serif;background:var(--paper);color:var(--ink);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+/* still grain over the whole page */
+body:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:5;opacity:.33;mix-blend-mode:multiply;
+background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.1 0 0 0 0 0.1 0 0 0 0 0.1 0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+#scene{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;display:block}
+nav{position:fixed;top:0;left:0;right:0;z-index:10;display:flex;align-items:center;justify-content:space-between;padding:22px 40px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:19px;letter-spacing:-.02em;color:var(--ink);text-decoration:none}
+.brand svg{width:26px;height:26px}
+.links{display:flex;gap:30px;font-size:14.5px;font-weight:550}
+.links a{color:var(--ink);text-decoration:none;opacity:.78}.links a:hover{opacity:1}
+.navr{display:flex;gap:12px;align-items:center}
+.btn{font:650 14.5px Inter,sans-serif;border-radius:12px;padding:11px 18px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
+.btn.go{background:var(--btc);border-color:var(--btc);color:#fff}
+main{position:relative;z-index:2}
+.hero{min-height:100vh;display:grid;grid-template-columns:1fr;align-content:end;justify-items:center;padding:0 24px 56px;text-align:center}
+h1{font-size:clamp(46px,6.4vw,92px);line-height:.98;letter-spacing:-.045em;font-weight:760}
+h1 em{display:block;font-weight:300;font-style:italic;letter-spacing:-.035em;color:#3c3a37}
+.blockno{font-size:13.5px;color:var(--mute);margin-top:18px;font-variant-numeric:tabular-nums}
+.blockno b{color:var(--ink);font-weight:650}
+.launch{margin-top:26px;width:min(720px,100%);background:rgba(251,249,245,.86);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:20px;padding:10px;display:grid;grid-template-columns:1.25fr .7fr auto auto;gap:8px;box-shadow:0 30px 80px -40px rgba(23,23,27,.35)}
+.launch input{font:500 15.5px Inter,sans-serif;border:1px solid transparent;background:#fff;border-radius:12px;padding:14px 15px;min-width:0;color:var(--ink)}
+.launch input:focus{outline:none;border-color:var(--btc)}
+.img{width:50px;border-radius:12px;background:#fff;border:1px dashed #cfc6b7;display:grid;place-items:center;cursor:pointer;color:var(--mute)}
+.launch .btn.go{padding:0 26px;font-size:15.5px}
+.ca{margin-top:14px;display:flex;gap:8px;align-items:center;font-size:14px}
+.ca code{font:500 13.5px ui-monospace,Menlo,monospace;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+section.s{min-height:115vh;display:flex;align-items:flex-end;justify-content:center;padding:0 24px 13vh;text-align:center}
+.cap{max-width:640px}
+.cap h2{font-size:clamp(34px,4.2vw,58px);letter-spacing:-.04em;line-height:1.02;font-weight:740}
+.cap h2 em{display:block;font-weight:300;font-style:italic}
+.cap p{margin-top:16px;font-size:17px;line-height:1.55;color:#4a4641}
+.num{margin-top:22px;display:inline-flex;gap:34px;font-variant-numeric:tabular-nums}
+.num div{font-size:13px;color:var(--mute);text-align:left}
+.num b{display:block;font-size:26px;color:var(--ink);font-weight:720;letter-spacing:-.02em}
+.end{min-height:90vh;display:grid;place-items:center;text-align:center;padding:0 24px}
+.end h2{font-size:clamp(40px,5vw,72px);letter-spacing:-.045em;font-weight:760;line-height:1}
+.end h2 em{display:block;font-weight:300;font-style:italic}
+.end .row{margin-top:30px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+footer{position:relative;z-index:2;display:flex;justify-content:space-between;padding:26px 40px;font-size:13.5px;color:var(--mute);border-top:1px solid var(--line);background:var(--paper)}
+footer a{color:var(--mute);text-decoration:none;margin-left:22px}
+html,body{max-width:100%;overflow-x:clip}
+.ca code{max-width:100%;overflow-wrap:anywhere}
+@media(max-width:760px){.links{display:none}.launch{grid-template-columns:1fr 1fr}.launch .btn.go{grid-column:span 2;padding:14px}.img{display:none}nav{padding:16px 18px}
+.hero{grid-template-columns:minmax(0,1fr);padding:0 18px 44px}
+h1{font-size:clamp(34px,10.4vw,46px)}
+.ca{flex-wrap:wrap;justify-content:center}.ca code{font-size:12px;text-align:center}
+.cap h2{font-size:clamp(30px,8.6vw,40px)}.cap p{font-size:16px}
+.num{gap:22px;flex-wrap:wrap;justify-content:center}
+.end h2{font-size:clamp(34px,10vw,46px)}
+section.s{padding:0 18px 12vh}
+footer{flex-direction:column;gap:14px;padding:22px 18px}footer span:last-child{display:flex;flex-wrap:wrap;gap:10px 18px}footer a{margin-left:0}}
+</style>
+<script type="speculationrules">{"prefetch":[{"source":"document","where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script></head>
+<body>
+<canvas id="scene"></canvas>
+<nav>
+  <a class="brand" href="/"><svg viewBox="0 0 32 32" fill="none" stroke="#17171B" stroke-width="2.2"><circle cx="16" cy="25" r="3.2" fill="#E2661F" stroke="none"/><path d="M16 22V15M16 15L8.5 8.5M16 15l7.5-6.5"/><circle cx="8" cy="7" r="2.6" fill="#17171B" stroke="none"/><circle cx="24" cy="7" r="2.6" fill="#17171B" stroke="none"/></svg>Merkle</a>
+  <div class="links"><a href="/launchpad">Launchpad</a><a href="/launch">Launch</a><a href="/btc">BTC</a><a href="/reserves">Reserves</a><a href="/whitepaper">Whitepaper</a><a href="/roadmap">Roadmap</a><a href="/swap">Swap</a><a href="/perps">Perps</a><a href="/mine">Mine</a><a href="/ordinals">Ordinals</a><a href="/docs">Docs</a><a href="/developers">Developers</a><a href="/feedback">Feedback</a></div>
+  <div class="navr"><a class="btn" href="https://x.com/merklebtc" target="_blank" rel="noopener">X</a><a class="btn go" href="/launchpad">Open app</a></div>
+</nav>
+
+<main>
+  <header class="hero">
+    <h1>Bitcoin liquidity for Solana<em>every coin launches on real BTC</em></h1>
+    <div class="blockno" id="blockno" hidden>Rooted in Bitcoin block <b id="tip"></b></div>
+    <form class="launch" action="/launch" method="get">
+      <input name="name" placeholder="Coin name" maxlength="32" aria-label="Coin name">
+      <input name="ticker" placeholder="Ticker" maxlength="10" aria-label="Ticker">
+      <label class="img" title="Image"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg><input type="file" accept="image/*" hidden disabled></label>
+      <button class="btn go" type="submit">Launch</button>
+    </form>
+    <!-- $MERKLE contract box and Buy button: rendered here by the app only once the CA is on the site -->
+  </header>
+
+  <section class="s" data-scene="1"><div class="cap">
+    <h2>Real Bitcoin<em>held on Bitcoin</em></h2>
+    <p>Every sat behind Merkle sits in a vault on the Bitcoin chain itself.</p>
+    <div class="num" id="reserves" hidden><div><b id="resv"></b>BTC in the vault</div></div>
+  </div></section>
+
+  <section class="s" data-scene="2"><div class="cap">
+    <h2>Checked by math<em>not by trust</em></h2>
+    <p>Each deposit is proven against Bitcoin's own blocks. Its path lights up from the leaf to the root before a single sat moves.</p>
+  </div></section>
+
+  <section class="s" data-scene="3"><div class="cap">
+    <h2>One sat in<em>one sat on Solana</em></h2>
+    <p>Checked BTC crosses to Solana as the token every coin trades against. Supply always matches the vault.</p>
+  </div></section>
+
+  <section class="s" data-scene="4"><div class="cap">
+    <h2>Coins grow<em>on a Bitcoin root</em></h2>
+    <p>Every launch is a new leaf, priced against real BTC from its first trade.</p>
+  </div></section>
+
+  <section class="s" data-scene="5"><div class="cap">
+    <h2>Carved into Bitcoin<em>signed quantum safe</em></h2>
+    <p>Each coin becomes an Ordinal, inscribed on Bitcoin with a hash based signature quantum computers can't forge.</p>
+  </div></section>
+
+  <section class="s" data-scene="6"><div class="cap">
+    <h2>The card earns<em>in native BTC</em></h2>
+    <p>Trading fees flow back to whoever holds the card. Sell the card, and the flow follows it to the new holder.</p>
+    <p>The rest of every fee goes to $MERKLE holders, paid in BTC.</p>
+    <div class="num" id="holderpay" hidden><div><b id="hpay"></b>BTC paid to $MERKLE holders</div></div>
+  </div></section>
+
+  <section class="end"><div>
+    <h2>Launch on Bitcoin<em>trade on Solana</em></h2>
+    <div class="row"><a class="btn go" href="/launch">Launch a coin</a><a class="btn" href="/launchpad">Browse coins</a></div>
+  </div></section>
+</main>
+<footer><span>Merkle</span><span><a href="/launchpad">Launchpad</a><a href="/btc">BTC</a><a href="/reserves">Reserves</a><a href="https://x.com/merklebtc" target="_blank" rel="noopener">X</a></span></footer>
+
+<script type="module">
+import * as THREE from './vendor/three.module.js';
+
+const canvas = document.getElementById('scene');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: devicePixelRatio < 1.5, alpha: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
+camera.position.set(0, 0, 15.5);
+const group = new THREE.Group(); scene.add(group);
+
+const N = 9000;
+const rnd = (s) => { const x = Math.sin(s * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const R1 = new Float32Array(N), R2 = new Float32Array(N), R3 = new Float32Array(N), R4 = new Float32Array(N);
+for (let i = 0; i < N; i++) { R1[i] = rnd(i + 1); R2[i] = rnd(i + 7.3); R3[i] = rnd(i + 13.9); R4[i] = rnd(i + 29.1); }
+
+const INK = [0.09, 0.09, 0.11], BTC = [0.886, 0.4, 0.121], SOL = [0.42, 0.4, 0.38];
+const v = (x, y, z, c = INK) => [x, y, z, c];
+
+// ---------- primitives ----------
+function sphere(cx, cy, cz, r, a, b, c) { // point on sphere surface
+  const th = a * Math.PI * 2, ph = Math.acos(2 * b - 1);
+  return [cx + r * Math.sin(ph) * Math.cos(th), cy + r * Math.cos(ph), cz + r * Math.sin(ph) * Math.sin(th)];
+}
+function seg(p, q, t, jitter, a, b) { return [p[0] + (q[0] - p[0]) * t + (a - .5) * jitter, p[1] + (q[1] - p[1]) * t + (b - .5) * jitter, p[2] + (q[2] - p[2]) * t]; }
+function box(cx, cy, cz, w, h, d, a, b, c) { // point on a box surface
+  const f = Math.floor(c * 6), u = a - .5, s = b - .5;
+  const P = [[u * w, s * h, d / 2], [u * w, s * h, -d / 2], [w / 2, s * h, u * d], [-w / 2, s * h, u * d], [u * w, h / 2, s * d], [u * w, -h / 2, s * d]][f];
+  return [cx + P[0], cy + P[1], cz + P[2]];
+}
+
+// a binary Merkle tree with its root at the bottom, leaves at the top
+function treeNodes(levels, spread, height, baseY) {
+  const nodes = []; // {p, level, idx}
+  for (let l = 0; l <= levels; l++) {
+    const count = 2 ** l, y = baseY + (l / levels) * height;
+    for (let k = 0; k < count; k++) {
+      const x = count === 1 ? 0 : (k / (count - 1) - .5) * spread * (0.35 + 0.65 * l / levels);
+      const z = Math.sin(k * 1.7 + l) * 0.35 * (l / levels);
+      nodes.push({ p: [x, y, z], l, k });
+    }
+  }
+  const at = (l, k) => nodes[(2 ** l - 1) + k];
+  const edges = [];
+  for (let l = 0; l < levels; l++) for (let k = 0; k < 2 ** l; k++) { edges.push([at(l, k), at(l + 1, 2 * k)]); edges.push([at(l, k), at(l + 1, 2 * k + 1)]); }
+  return { nodes, edges, at };
+}
+const T4 = treeNodes(4, 6.4, 3.9, -1.7);
+const T5 = treeNodes(5, 7.6, 4.1, -1.9);
+
+function treePoint(T, i, f, opts = {}) {
+  const { pathLeaf = -1, leafColor = INK, rootBlock = true } = opts;
+  const levels = Math.log2((T.nodes.length + 1)) - 1;
+  // path from a leaf to the root
+  const onPath = (l, k) => pathLeaf >= 0 && (pathLeaf >> (levels - l)) === k;
+  const share = f;
+  if (rootBlock && share < 0.16) { // the Bitcoin block under the root
+    const p = box(0, -2.45, 0, 1.5, 0.9, 1.5, R1[i], R2[i], R3[i]);
+    return v(p[0], p[1], p[2], R4[i] < .18 ? BTC : INK);
+  }
+  if (share < 0.62) { // nodes
+    const n = T.nodes[Math.floor(R1[i] * T.nodes.length)];
+    const leaf = n.l === levels;
+    const r = leaf ? 0.2 : 0.13 + 0.04 * (levels - n.l) / levels;
+    const p = sphere(n.p[0], n.p[1], n.p[2], r * Math.cbrt(R4[i]), R2[i], R3[i]);
+    const c = onPath(n.l, n.k) ? BTC : leaf ? leafColor : INK;
+    return v(p[0], p[1], p[2], c);
+  }
+  const e = T.edges[Math.floor(R1[i] * T.edges.length)]; // edges
+  const p = seg(e[0].p, e[1].p, R2[i], 0.035, R3[i], R4[i]);
+  const c = onPath(e[1].l, e[1].k) ? BTC : INK;
+  return v(p[0], p[1], p[2], c);
+}
+
+// ---------- scenes: (i, time) -> [x, y, z, color] ----------
+const scenes = [
+  // 0 hero: the tree on its block
+  (i, t) => treePoint(T4, i, R4[(i * 7) % N], {}),
+
+  // 1 vault: BTC grains fall into an open vault
+  (i, t) => {
+    if (R4[i] < 0.5) { // vault walls (no top)
+      let p; do { p = box(0, -1.4, 0, 3.4, 2.2, 2.2, R1[i], R2[i], (R3[i] * 5) / 6); } while (false);
+      return v(p[0], p[1], p[2], INK);
+    }
+    if (R4[i] < 0.8) { // pile inside
+      const x = (R1[i] - .5) * 3.1, z = (R2[i] - .5) * 1.9, h = 0.55 * (1 - Math.abs(x) / 1.9) * R3[i];
+      return v(x, -2.45 + h, z, BTC);
+    }
+    const fall = ((t * 0.35 + R1[i]) % 1); // falling grains
+    return v((R2[i] - .5) * 2.4 * (1 - fall * .3), 3.2 - fall * 5.2, (R3[i] - .5) * 1.4, BTC);
+  },
+
+  // 2 checking: a chain of blocks, and one leaf's proof path lit up to the root
+  (i, t) => {
+    if (R4[i] < 0.42) {
+      const b = Math.floor(R1[i] * 6), x = (b - 2.5) * 1.35;
+      const p = box(x, -2.3, 0, 1.0, 0.7, 1.0, R2[i], R3[i], (R1[i] * 6) % 1);
+      return v(p[0], p[1], p[2], b === 3 ? BTC : INK);
+    }
+    if (R4[i] < 0.47) { // links between blocks
+      const p = seg([-3.4, -2.3, 0], [3.4, -2.3, 0], R1[i], 0.03, R2[i], R3[i]);
+      return v(p[0], p[1], p[2], INK);
+    }
+    const pt = treePoint(T4, i, 0.16 + R1[(i * 3) % N] * 0.84, { pathLeaf: 11, rootBlock: false });
+    return v(pt[0] * 0.7 + 0.54, pt[1] * 0.7 + 0.15, pt[2] * 0.7, pt[3]);
+  },
+
+  // 3 mint: grains cross from the Bitcoin side to the Solana side, two equal stacks
+  (i, t) => {
+    if (R4[i] < 0.35) { // left stack: Bitcoin
+      const p = box(-3.1, -1.1, 0, 1.4, 2.6, 1.4, R1[i], R2[i], R3[i]);
+      return v(p[0], p[1], p[2], R1[i] < .5 ? BTC : INK);
+    }
+    if (R4[i] < 0.7) { // right stack: Solana, same height
+      const p = box(3.1, -1.1, 0, 1.4, 2.6, 1.4, R1[i], R2[i], R3[i]);
+      return v(p[0], p[1], p[2], R1[i] < .5 ? SOL : INK);
+    }
+    const s = (t * 0.25 + R1[i]) % 1; // the arc
+    const x = -2.4 + s * 4.8, y = 0.6 + Math.sin(s * Math.PI) * 2.0;
+    return v(x + (R2[i] - .5) * .15, y + (R3[i] - .5) * .15, (R2[i] - .5) * .5, s < .5 ? BTC : SOL);
+  },
+
+  // 4 launch: a bigger tree, leaves grow in orange
+  (i, t) => {
+    const pt = treePoint(T5, i, R4[(i * 5) % N], { leafColor: BTC });
+    const leafy = pt[1] > 1.6;
+    const grow = leafy ? 0.85 + 0.15 * Math.sin(t * 1.4 + R1[i] * 6) : 1;
+    return v(pt[0] * grow, pt[1], pt[2] * grow, pt[3]);
+  },
+
+  // 5 ordinal: a coin card pressing into a Bitcoin block
+  (i, t) => {
+    const press = 0.35 + 0.15 * Math.sin(t * 0.9);
+    if (R4[i] < 0.45) {
+      const p = box(0, -1.6, 0, 3.6, 1.6, 2.6, R1[i], R2[i], R3[i]);
+      return v(p[0], p[1], p[2], INK);
+    }
+    // the card: frame plus a mark, standing on the block
+    const w = 1.6, h = 2.2, cy = -0.8 + h / 2 + press;
+    if (R4[i] < 0.75) {
+      const e = Math.floor(R1[i] * 4), s = R2[i] - .5;
+      const P = [[s * w, h / 2], [s * w, -h / 2], [w / 2, s * h], [-w / 2, s * h]][e];
+      return v(P[0], cy + P[1], 0, INK);
+    }
+    // the mark: concentric ring and the signature lines
+    if (R4[i] < 0.88) { const a = R1[i] * Math.PI * 2, r = 0.42 + (R2[i] < .5 ? 0 : 0.12); return v(Math.cos(a) * r, cy + 0.3 + Math.sin(a) * r, 0, BTC); }
+    const line = Math.floor(R1[i] * 5);
+    return v((R2[i] - .5) * 1.1 * (1 - line * .12), cy - 0.45 - line * 0.13, 0, INK);
+  },
+
+  // 6 yield: BTC flows from the pool to the card, and follows the card when it moves
+  (i, t) => {
+    const hop = (Math.sin(t * 0.35) > 0) ? 1 : -1; // the card changes hands
+    const cardX = 2.4 * hop, cardY = 0.2;
+    if (R4[i] < 0.3) { // the pool
+      const p = sphere(0, -2.0, 0, 1.1 * Math.cbrt(R1[i]), R2[i], R3[i]);
+      return v(p[0], p[1] * 0.45 - 1.1, p[2], R1[i] < .4 ? BTC : INK);
+    }
+    if (R4[i] < 0.55) { // the card
+      const e = Math.floor(R1[i] * 4), s = R2[i] - .5, w = 1.1, h = 1.5;
+      const P = [[s * w, h / 2], [s * w, -h / 2], [w / 2, s * h], [-w / 2, s * h]][e];
+      return v(cardX + P[0], cardY + P[1], 0, INK);
+    }
+    const s = (t * 0.45 + R1[i]) % 1; // the stream
+    const x = cardX * s, y = -1.9 + (cardY + 1.9) * s + Math.sin(s * Math.PI) * 1.2;
+    return v(x + (R2[i] - .5) * .2, y + (R3[i] - .5) * .2, (R2[i] - .5) * .4, BTC);
+  },
+];
+
+const pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
+const geo = new THREE.BufferGeometry();
+geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+// round soft dot
+const dot = document.createElement('canvas'); dot.width = dot.height = 64;
+const dx = dot.getContext('2d'); const g = dx.createRadialGradient(32, 32, 0, 32, 32, 32);
+g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.55, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+dx.fillStyle = g; dx.fillRect(0, 0, 64, 64);
+const mat = new THREE.PointsMaterial({ size: 0.045, vertexColors: true, map: new THREE.CanvasTexture(dot), transparent: true, depthWrite: false, opacity: 0.92, sizeAttenuation: true });
+group.add(new THREE.Points(geo, mat));
+
+const sections = [document.querySelector('.hero'), ...document.querySelectorAll('section.s')];
+function sceneProgress() {
+  const mid = scrollY + innerHeight * 0.45;
+  for (let k = sections.length - 1; k >= 0; k--) {
+    const top = sections[k].offsetTop;
+    if (mid >= top) {
+      const next = sections[k + 1];
+      const span = next ? next.offsetTop - top : innerHeight;
+      const f = Math.min(1, (mid - top) / span);
+      const blend = f > 0.72 && next ? (f - 0.72) / 0.28 : 0;
+      return { a: k, b: next ? k + 1 : k, m: blend * blend * (3 - 2 * blend) };
+    }
+  }
+  return { a: 0, b: 0, m: 0 };
+}
+
+let mx = 0, my = 0, rx = 0, ry = 0;
+addEventListener('pointermove', (e) => { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; });
+function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+
+const t0 = performance.now();
+let frozen = null; // for screenshots: ?t=seconds
+const q = new URLSearchParams(location.search); if (q.has('t')) frozen = Number(q.get('t'));
+function frame() {
+  const t = frozen ?? (performance.now() - t0) / 1000;
+  const { a, b, m } = sceneProgress();
+  const A = scenes[a], B = scenes[b];
+  for (let i = 0; i < N; i++) {
+    const p = A(i, t), r = m > 0 ? B(i, t) : p;
+    const o = i * 3;
+    pos[o] = p[0] + (r[0] - p[0]) * m; pos[o + 1] = p[1] + (r[1] - p[1]) * m; pos[o + 2] = p[2] + (r[2] - p[2]) * m;
+    const c = m > 0.5 ? r[3] : p[3];
+    col[o] = c[0]; col[o + 1] = c[1]; col[o + 2] = c[2];
+  }
+  geo.attributes.position.needsUpdate = true; geo.attributes.color.needsUpdate = true;
+  rx += (my * 0.25 - rx) * 0.05; ry += (mx * 0.6 - ry) * 0.05;
+  group.rotation.x = rx; group.rotation.y = ry + Math.sin(t * 0.15) * 0.12;
+  // hero: tree sits high so the headline reads below it
+  group.position.y = 1.9;
+  renderer.render(scene, camera);
+  if (frozen === null) requestAnimationFrame(frame);
+}
+frame();
+if (frozen !== null) addEventListener('scroll', frame);
+
+// live Bitcoin block number (left out if it cannot be read)
+fetch('https://mempool.space/api/blocks/tip/height').then((r) => (r.ok ? r.text() : null)).then((h) => {
+  const n = Number(h); if (!Number.isInteger(n) || n <= 0) return;
+  document.getElementById('tip').textContent = n.toLocaleString('en-US');
+  document.getElementById('blockno').hidden = false;
+}).catch(() => {});
+</script>
+</body>
+</html>
